@@ -428,7 +428,7 @@
     }
 
     async function loadStats() {
-      const res = await apiFetch('/api/stats');
+      const res = await apiFetch('api/stats');
       if (res.code !== 200) return;
       const d = res.data;
       document.getElementById('statTotal').textContent = d.total || 0;
@@ -459,7 +459,7 @@
         device: state.device,
         limit: '100',
       });
-      const res = await apiFetch(`/api/messages?${params.toString()}`);
+      const res = await apiFetch(`api/messages?${params.toString()}`);
       if (res.code !== 200) return;
       const items = res.data?.items || [];
       const listEl = document.getElementById('msgList');
@@ -501,7 +501,7 @@
     }
 
     async function sendTestMessage() {
-      const res = await apiFetch('/api/test-ingest', { method: 'POST', body: '{}' });
+      const res = await apiFetch('api/test-ingest', { method: 'POST', body: '{}' });
       if (res.code === 200) {
         showToast(`测试消息已入库 (#${res.data.msg_id})`);
         refreshAll();
@@ -511,7 +511,7 @@
     }
 
     async function deleteMessage(id) {
-      const res = await apiFetch(`/api/messages/${id}`, { method: 'DELETE' });
+      const res = await apiFetch(`api/messages/${id}`, { method: 'DELETE' });
       if (res.code === 200) {
         showToast('已删除');
         refreshAll();
