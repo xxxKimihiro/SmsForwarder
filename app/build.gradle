@@ -100,10 +100,13 @@ android {
             storePassword keyProps['storePassword']
         }
         debug {
-            keyAlias keyProps['keyAlias']
-            keyPassword keyProps['keyPassword']
-            storeFile keyProps['storeFile'] ? rootProject.file(keyProps['storeFile']) : null
-            storePassword keyProps['storePassword']
+            def debugStoreFile = keyProps['storeFile'] ? rootProject.file(keyProps['storeFile']) : null
+            if (debugStoreFile != null && debugStoreFile.exists()) {
+                keyAlias keyProps['keyAlias']
+                keyPassword keyProps['keyPassword']
+                storeFile debugStoreFile
+                storePassword keyProps['storePassword']
+            }
         }
     }
 

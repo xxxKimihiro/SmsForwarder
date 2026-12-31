@@ -32,6 +32,10 @@ object TsnetEngine {
     var lastMessage: String = ""
         private set
 
+    @Volatile
+    var startedPort: Int = 0
+        private set
+
     fun available(): Boolean = loaded
 
     fun isRunning(): Boolean = if (!available()) false else try {
@@ -91,8 +95,10 @@ object TsnetEngine {
                     Log.e(TAG, "start failed: $err")
                     onDone?.invoke(false, err)
                 } else {
+                    startedPort = port.toInt()
                     lastMessage = "up ${selfIP()} socks=${socksPort()}"
                     Log.i(TAG, lastMessage)
+                    PeerSyncUtils.enqueueSyncWorkers(context.applicationContext)
                     onDone?.invoke(true, lastMessage)
                 }
             } catch (e: Exception) {
@@ -110,6 +116,7 @@ object TsnetEngine {
             if (available()) {
                 Tsnetbind.stop()
             }
+            startedPort = 0
             lastMessage = "stopped"
             Log.i(TAG, "stopped")
         } catch (e: Exception) {
@@ -130,7 +137,7 @@ object TsnetEngine {
         if (HttpServerUtils.enableTsnet && isRunning() && socks > 0) {
             return try {
                 Socket(Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", socks))).use { socket ->
-                    socket.connect(InetSocketAddress(address, port), timeoutMs)
+                    socket.connect(InetSocketAddress.createUnresolved(address, port), timeoutMs)
                     true
                 }
             } catch (e: Exception) {

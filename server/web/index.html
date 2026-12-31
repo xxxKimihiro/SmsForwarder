@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KoSync Hub · 消息同步中心</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232563eb'/><text x='16' y='22' font-size='18' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>K</text></svg>" />
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #18181b;
+      --muted: #71717a;
+      --border: #e4e4e7;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --red: #dc2626;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green);
+      font-weight: 500;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    button:hover { background: #f4f4f5; }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.primary:hover { background: #1d4ed8; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-value { font-size: 22px; font-weight: 700; margin-top: 2px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      align-items: center;
+    }
+    .search-input {
+      flex: 1 1 220px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+    select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      background: #fff;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+    }
+    .tab {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: transparent;
+    }
+    .tab.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      transition: border-color 0.15s;
+    }
+    .msg-card:hover { border-color: #d4d4d8; }
+    .msg-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .msg-meta-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .badge-sms { background: var(--primary-soft); color: var(--primary); }
+    .badge-call { background: var(--amber-soft); color: var(--amber); }
+    .badge-app { background: var(--purple-soft); color: var(--purple); }
+    .badge-other { background: #f4f4f5; color: var(--muted); }
+    .sender { font-weight: 600; font-size: 14px; }
+    .chip {
+      font-size: 11px;
+      color: var(--muted);
+      background: #f4f4f5;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .msg-time {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .msg-content {
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+    }
+    .msg-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .otp-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid #bbf7d0;
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .otp-btn:hover { background: #dcfce7; }
+    .del-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 2px 6px;
+      font-size: 12px;
+    }
+    .del-btn:hover { color: var(--red); background: #fef2f2; }
+    .empty {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #18181b;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; }
+    .auth-box {
+      max-width: 380px;
+      margin: 60px auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: none;
+    }
+    .auth-box input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div id="authBox" class="auth-box">
+    <h2 style="margin:0 0 6px;font-size:18px;">需要访问口令</h2>
+    <p style="margin:0;font-size:13px;color:var(--muted);">当前服务端已启用 WEB_TOKEN 保护。</p>
+    <input id="tokenInput" type="password" placeholder="输入 WEB_TOKEN" />
+    <button class="primary" style="width:100%;" onclick="saveToken()">进入</button>
+  </div>
+
+  <div id="app" class="container">
+    <header>
+      <div class="brand">
+        <h1>KoSync Hub</h1>
+        <span id="statusPill" class="status-pill"><span class="status-dot"></span>运行中</span>
+      </div>
+      <div class="header-actions">
+        <button onclick="sendTestMessage()">+ 写入测试短信</button>
+        <button class="primary" onclick="refreshAll()">刷新</button>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-label">总消息数</div>
+        <div id="statTotal" class="stat-value">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">短信</div>
+        <div id="statSms" class="stat-value">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">来电</div>
+        <div id="statCall" class="stat-value">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">应用通知</div>
+        <div id="statApp" class="stat-value">0</div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <input id="searchInput" class="search-input" type="search" placeholder="搜索内容、号码、验证码、设备名..." />
+      <div class="tabs" id="typeTabs">
+        <button class="tab active" data-type="all">全部</button>
+        <button class="tab" data-type="sms">短信</button>
+        <button class="tab" data-type="call">来电</button>
+        <button class="tab" data-type="app">通知</button>
+      </div>
+      <select id="deviceSelect">
+        <option value="all">全部设备</option>
+      </select>
+    </section>
+
+    <main id="msgList" class="list"></main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const state = {
+      type: 'all',
+      device: 'all',
+      q: '',
+      token: localStorage.getItem('kosync_web_token') || '',
+    };
+
+    let searchTimer = null;
+
+    function showToast(text) {
+      const el = document.getElementById('toast');
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function apiHeaders() {
+      const h = { 'Content-Type': 'application/json' };
+      if (state.token) h['X-Web-Token'] = state.token;
+      return h;
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, { ...options, headers: { ...apiHeaders(), ...(options.headers || {}) } });
+      if (res.status === 401) {
+        document.getElementById('app').style.display = 'none';
+        document.getElementById('authBox').style.display = 'block';
+        throw new Error('unauthorized');
+      }
+      return res.json();
+    }
+
+    function saveToken() {
+      state.token = document.getElementById('tokenInput').value.trim();
+      localStorage.setItem('kosync_web_token', state.token);
+      document.getElementById('authBox').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      refreshAll();
+    }
+
+    function extractOtp(text) {
+      if (!text) return null;
+      const kwMatch = text.match(/(?:验证码|校验码|动态码|确认码|code|otp|passcode)[^0-9A-Za-z]{0,8}(\d{4,8})/i);
+      if (kwMatch) return kwMatch[1];
+      const numMatch = text.match(/(?:^|[^0-9])(\d{6})(?:[^0-9]|$)/);
+      return numMatch ? numMatch[1] : null;
+    }
+
+    function formatTime(ms) {
+      const d = new Date(ms);
+      if (Number.isNaN(d.getTime())) return '';
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function typeBadge(type) {
+      if (type === 'sms') return '<span class="badge badge-sms">短信</span>';
+      if (type === 'call') return '<span class="badge badge-call">来电</span>';
+      if (type === 'app') return '<span class="badge badge-app">通知</span>';
+      return `<span class="badge badge-other">${escapeHtml(type)}</span>`;
+    }
+
+    async function copyText(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(`已复制${label || ''}: ${text}`);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(`已复制${label || ''}: ${text}`);
+      }
+    }
+
+    async function loadStats() {
+      const res = await apiFetch('/api/stats');
+      if (res.code !== 200) return;
+      const d = res.data;
+      document.getElementById('statTotal').textContent = d.total || 0;
+      document.getElementById('statSms').textContent = d.by_type?.sms || 0;
+      document.getElementById('statCall').textContent = d.by_type?.call || 0;
+      document.getElementById('statApp').textContent = d.by_type?.app || 0;
+
+      const sel = document.getElementById('deviceSelect');
+      const current = state.device;
+      const devices = d.devices || [];
+      sel.innerHTML = '<option value="all">全部设备</option>';
+      for (const dev of devices) {
+        const opt = document.createElement('option');
+        opt.value = dev.device_mark;
+        opt.textContent = `${dev.device_mark} (${dev.count})`;
+        sel.appendChild(opt);
+      }
+      const exists = current === 'all' || devices.some((dev) => dev.device_mark === current);
+      state.device = exists ? current : 'all';
+      sel.value = state.device;
+      if (!exists) loadMessages();
+    }
+
+    async function loadMessages() {
+      const params = new URLSearchParams({
+        q: state.q,
+        type: state.type,
+        device: state.device,
+        limit: '100',
+      });
+      const res = await apiFetch(`/api/messages?${params.toString()}`);
+      if (res.code !== 200) return;
+      const items = res.data?.items || [];
+      const listEl = document.getElementById('msgList');
+
+      if (items.length === 0) {
+        listEl.innerHTML = '<div class="empty">暂无消息记录。你可以点击右上角「+ 写入测试短信」体验，或在 KoSync App 中配置 Peer 通道指向本服务。</div>';
+        return;
+      }
+
+      listEl.innerHTML = items.map((m) => {
+        const otp = extractOtp(m.content);
+        const simChip = m.sim_info ? `<span class="chip">${escapeHtml(m.sim_info)}</span>` : '';
+        const devChip = m.device_mark ? `<span class="chip">${escapeHtml(m.device_mark)}</span>` : '';
+        const otpHtml = otp
+          ? `<button class="otp-btn" onclick="copyText('${escapeHtml(otp)}', '验证码')">复制验证码 ${escapeHtml(otp)}</button>`
+          : '<span></span>';
+        return `
+          <article class="msg-card" data-id="${m.msg_id}">
+            <div class="msg-head">
+              <div class="msg-meta-left">
+                ${typeBadge(m.type)}
+                <span class="sender">${escapeHtml(m.from || '未知来源')}</span>
+                ${simChip}
+                ${devChip}
+              </div>
+              <div class="msg-time">
+                <span>${formatTime(m.time)}</span>
+                <button class="del-btn" onclick="deleteMessage(${m.msg_id})">删除</button>
+              </div>
+            </div>
+            <p class="msg-content">${escapeHtml(m.content)}</p>
+            <div class="msg-foot">
+              ${otpHtml}
+              <span style="font-size:11px;color:var(--muted);">#${m.msg_id} · ${escapeHtml(m.peer_id)}</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function sendTestMessage() {
+      const res = await apiFetch('/api/test-ingest', { method: 'POST', body: '{}' });
+      if (res.code === 200) {
+        showToast(`测试消息已入库 (#${res.data.msg_id})`);
+        refreshAll();
+      } else {
+        showToast(`写入失败: ${res.msg}`);
+      }
+    }
+
+    async function deleteMessage(id) {
+      const res = await apiFetch(`/api/messages/${id}`, { method: 'DELETE' });
+      if (res.code === 200) {
+        showToast('已删除');
+        refreshAll();
+      }
+    }
+
+    async function refreshAll() {
+      try {
+        await Promise.all([loadStats(), loadMessages()]);
+      } catch (err) {
+        if (err.message !== 'unauthorized') {
+          showToast('加载失败: ' + err.message);
+        }
+      }
+    }
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.q = e.target.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadMessages, 200);
+    });
+
+    document.getElementById('typeTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-type]');
+      if (!btn) return;
+      document.querySelectorAll('#typeTabs .tab').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.type = btn.dataset.type;
+      loadMessages();
+    });
+
+    document.getElementById('deviceSelect').addEventListener('change', (e) => {
+      state.device = e.target.value;
+      loadMessages();
+    });
+
+    refreshAll();
+    setInterval(refreshAll, 15000);
+  </script>
+</body>
+</html>

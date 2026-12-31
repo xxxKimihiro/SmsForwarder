@@ -136,20 +136,18 @@ class PeerFragment : BaseFragment<FragmentSendersPeerBinding?>(), View.OnClickLi
         try {
             when (v.id) {
                 R.id.btn_test -> {
+                    val settingVo = checkSetting()
+                    val name = binding?.etName?.text?.toString()?.trim()?.takeIf { it.isNotEmpty() } ?: getString(R.string.test_sender_name)
+                    val msgInfo = MsgInfo("sms", getString(R.string.test_phone_num), String.format(getString(R.string.test_sender_sms), name), Date(), getString(R.string.test_sim_info))
                     mCountDownHelper?.start()
-                    Thread {
-                        try {
-                            val settingVo = checkSetting()
-                            val name = binding!!.etName.text.toString().trim().takeIf { it.isNotEmpty() } ?: getString(R.string.test_sender_name)
-                            val msgInfo = MsgInfo("sms", getString(R.string.test_phone_num), String.format(getString(R.string.test_sender_sms), name), Date(), getString(R.string.test_sim_info))
-                            PeerUtils.sendMsg(settingVo, msgInfo)
-                        } catch (e: Exception) {
-                            e.printStackTrace()
-                            Log.e(TAG, "onClick error:$e")
-                            LiveEventBus.get(EVENT_TOAST_ERROR, String::class.java).post(e.message.toString())
-                        }
+                    try {
+                        PeerUtils.sendMsg(settingVo, msgInfo)
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                        Log.e(TAG, "onClick error:$e")
+                        LiveEventBus.get(EVENT_TOAST_ERROR, String::class.java).post(e.message.toString())
                         LiveEventBus.get(KEY_SENDER_TEST, String::class.java).post("finish")
-                    }.start()
+                    }
                     return
                 }
 

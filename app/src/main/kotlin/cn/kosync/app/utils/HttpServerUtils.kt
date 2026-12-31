@@ -112,6 +112,19 @@ class HttpServerUtils private constructor() {
 
         var peerSyncSinceMsgId: Long by SharedPreference(SP_PEER_SYNC_SINCE_MSG_ID, 0L)
 
+        var peerSyncEndpoint: String by SharedPreference(SP_PEER_SYNC_ENDPOINT, "")
+
+        fun resetPeerCursorIfEndpointChanged(address: String, port: Int) {
+            val endpoint = "${address.trim()}:$port"
+            if (peerSyncEndpoint.isEmpty()) {
+                peerSyncEndpoint = endpoint
+            } else if (peerSyncEndpoint != endpoint) {
+                peerSyncEndpoint = endpoint
+                peerSyncSinceTime = 0L
+                peerSyncSinceMsgId = 0L
+            }
+        }
+
         // 内置 Tailscale（userspace，不挂系统 VPN）
         var enableTsnet: Boolean by SharedPreference(SP_ENABLE_TSNET, false)
 

@@ -44,6 +44,7 @@ import cn.kosync.app.utils.FRONT_NOTIFY_ID
 import cn.kosync.app.utils.FRPC_LIB_VERSION
 import cn.kosync.app.utils.HistoryUtils
 import cn.kosync.app.utils.HttpServerUtils
+import cn.kosync.app.utils.PeerSyncUtils
 import cn.kosync.app.utils.TsnetEngine
 import cn.kosync.app.utils.Log
 import cn.kosync.app.utils.ProximitySensorScreenHelper
@@ -184,6 +185,8 @@ class App : Application(), CactusCallback, Configuration.Provider by Core {
 
             //初始化WorkManager
             WorkManager.initialize(this, Configuration.Builder().build())
+            PeerSyncUtils.schedulePeriodicWorkers(this)
+            PeerSyncUtils.enqueueSyncWorkers(this)
 
             //动态加载FrpcLib
             val libPath = filesDir.absolutePath + "/libs"

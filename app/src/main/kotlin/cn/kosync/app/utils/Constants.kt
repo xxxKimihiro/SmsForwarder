@@ -154,6 +154,8 @@ const val TYPE_PEER = 16
 const val FRONT_NOTIFY_ID = 0x1010
 const val FRONT_CHANNEL_ID = "cn.kosync.app"
 const val FRONT_CHANNEL_NAME = "KoSync Foreground Service"
+const val PEER_NOTIFY_CHANNEL_ID = "cn.kosync.app.peer"
+const val PEER_NOTIFY_CHANNEL_NAME = "KoSync Peer Messages"
 
 //Frp内网穿透
 const val FRPC_LIB_VERSION = "0.57.0"
@@ -235,6 +237,7 @@ const val SP_PEER_SYNC_PORT = "peer_sync_port"
 const val SP_PEER_SYNC_SIGN_KEY = "peer_sync_sign_key"
 const val SP_PEER_SYNC_SINCE_TIME = "peer_sync_since_time"
 const val SP_PEER_SYNC_SINCE_MSG_ID = "peer_sync_since_msg_id"
+const val SP_PEER_SYNC_ENDPOINT = "peer_sync_endpoint"
 const val SP_ENABLE_TSNET = "enable_tsnet"
 const val SP_TSNET_AUTH_KEY = "tsnet_auth_key"
 const val SP_TSNET_HOSTNAME = "tsnet_hostname"

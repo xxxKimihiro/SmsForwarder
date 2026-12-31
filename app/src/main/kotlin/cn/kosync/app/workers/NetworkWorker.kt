@@ -16,6 +16,7 @@ import cn.kosync.app.entity.condition.NetworkSetting
 import cn.kosync.app.utils.CommonUtils
 import cn.kosync.app.utils.HttpServerUtils
 import cn.kosync.app.utils.Log
+import cn.kosync.app.utils.PeerSyncUtils
 import cn.kosync.app.utils.PhoneUtils
 import cn.kosync.app.utils.TaskWorker
 import cn.kosync.app.utils.task.ConditionUtils
@@ -148,7 +149,7 @@ class NetworkWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             }
 
             if (TaskUtils.networkState != 0) {
-                WorkManager.getInstance().enqueue(OneTimeWorkRequestBuilder<PeerRetryWorker>().build())
+                PeerSyncUtils.enqueueSyncWorkers(applicationContext)
             }
 
             return Result.success()

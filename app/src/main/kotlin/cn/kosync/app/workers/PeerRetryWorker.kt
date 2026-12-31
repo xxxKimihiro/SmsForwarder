@@ -8,7 +8,6 @@ import cn.kosync.app.entity.setting.PeerSetting
 import cn.kosync.app.utils.Log
 import cn.kosync.app.utils.SendUtils
 import cn.kosync.app.utils.TYPE_PEER
-import cn.kosync.app.utils.task.TaskUtils
 import cn.kosync.app.utils.sender.PeerUtils
 import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
@@ -20,10 +19,6 @@ class PeerRetryWorker(context: Context, params: WorkerParameters) : CoroutineWor
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
-            if (TaskUtils.networkState == 0) {
-                Log.d(TAG, "skip retry: no network")
-                return@withContext Result.success()
-            }
             val senders = Core.sender.getAllNonCache().filter { it.type == TYPE_PEER && it.status == 1 }
             if (senders.isEmpty()) {
                 return@withContext Result.success()
