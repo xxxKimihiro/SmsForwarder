@@ -205,18 +205,21 @@ class PeerUtils {
         }
 
         fun isReachable(address: String, port: Int, timeoutMs: Int = PeerSyncLogic.PROBE_TIMEOUT_MS): Boolean {
+            val endpoint = PeerSyncLogic.parseEndpoint(address, port) ?: return false
+            val host = endpoint.host
+            val targetPort = endpoint.port
             if (HttpServerUtils.enableTsnet && TsnetEngine.isRunning()) {
-                val ok = TsnetEngine.probe(address, port, timeoutMs)
-                Log.d(TAG, "probe $address:$port via=tsnet ok=$ok")
+                val ok = TsnetEngine.probe(host, targetPort, timeoutMs)
+                Log.d(TAG, "probe $host:$targetPort via=tsnet ok=$ok")
                 return ok
             }
             return try {
                 Socket().use { socket ->
-                    socket.connect(InetSocketAddress(address, port), timeoutMs)
+                    socket.connect(InetSocketAddress(host, targetPort), timeoutMs)
                     true
                 }
             } catch (e: Exception) {
-                Log.d(TAG, "peer unreachable $address:$port ${e.message}")
+                Log.d(TAG, "peer unreachable $host:$targetPort ${e.message}")
                 false
             }
         }

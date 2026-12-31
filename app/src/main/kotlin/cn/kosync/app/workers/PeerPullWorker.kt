@@ -20,14 +20,12 @@ class PeerPullWorker(context: Context, params: WorkerParameters) : CoroutineWork
             val address = HttpServerUtils.peerSyncAddress.trim()
             val port = HttpServerUtils.peerSyncPort
             val secret = HttpServerUtils.peerSyncSignKey.trim()
-            if (address.isBlank() || !PeerSyncLogic.isValidHost(address) || !PeerSyncLogic.isValidPort(port)) {
+            val endpoint = PeerSyncLogic.parseEndpoint(address, port) ?: return@withContext Result.success()
+            if (!PeerUtils.isReachable(address, endpoint.port)) {
+                Log.d(TAG, "peer not reachable for pull ${endpoint.baseUrl()}")
                 return@withContext Result.success()
             }
-            if (!PeerUtils.isReachable(address, port)) {
-                Log.d(TAG, "peer not reachable for pull $address:$port")
-                return@withContext Result.success()
-            }
-            val summary = PeerSyncUtils.syncAllFromPeer(address, port, secret)
+            val summary = PeerSyncUtils.syncAllFromPeer(address, endpoint.port, secret)
             Log.i(
                 TAG,
                 "pull done ok=${summary.ok} ingested=${summary.ingested} dup=${summary.duplicate} fetched=${summary.fetched} pages=${summary.pages} err=${summary.error}"
