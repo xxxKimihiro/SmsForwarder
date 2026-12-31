@@ -29,7 +29,6 @@ import cn.kosync.app.utils.PeerSyncLogic
 import cn.kosync.app.utils.PeerSyncUtils
 import cn.kosync.app.utils.TsnetEngine
 import cn.kosync.app.utils.XToastUtils
-import cn.kosync.app.utils.sender.PeerUtils
 import com.hjq.permissions.OnPermissionCallback
 import com.hjq.permissions.XXPermissions
 import com.hjq.permissions.permission.PermissionLists
@@ -109,6 +108,9 @@ class ServerFragment : BaseFragment<FragmentServerBinding?>(), View.OnClickListe
                     return
                 }
                 HttpServerUtils.serverPort = port
+                if (TsnetEngine.isRunning() && TsnetEngine.startedPort != 0 && TsnetEngine.startedPort != port) {
+                    XToastUtils.info("端口已更改，请重启内置 Tailscale 通道以生效")
+                }
             }
         })
 
@@ -485,56 +487,38 @@ class ServerFragment : BaseFragment<FragmentServerBinding?>(), View.OnClickListe
     }
 
     private fun requestPeerResync() {
-        val address = binding!!.etPeerSyncAddress.text.toString().trim()
+        val currentBinding = binding ?: return
+        val address = currentBinding.etPeerSyncAddress.text.toString().trim()
         if (!PeerSyncLogic.isValidHost(address)) {
             XToastUtils.error(getString(R.string.invalid_ip))
             return
         }
-        val port = binding!!.etPeerSyncPort.text.toString().trim().toIntOrNull() ?: 0
+        val port = currentBinding.etPeerSyncPort.text.toString().trim().toIntOrNull() ?: 0
         if (!PeerSyncLogic.isValidPort(port)) {
             XToastUtils.error(getString(R.string.invalid_port))
             return
         }
-        val secret = binding!!.etPeerSyncSecret.text.toString().trim()
+        val secret = currentBinding.etPeerSyncSecret.text.toString().trim()
         HttpServerUtils.peerSyncAddress = address
         HttpServerUtils.peerSyncPort = port
         HttpServerUtils.peerSyncSignKey = secret
-        binding!!.btnPeerResync.isEnabled = false
-        PeerUtils.requestSync(
-            address,
-            port,
-            secret,
-            HttpServerUtils.peerSyncSinceTime,
-            HttpServerUtils.peerSyncSinceMsgId,
-            PeerSyncLogic.DEFAULT_LIMIT,
-            onError = { msg ->
-                binding!!.btnPeerResync.isEnabled = true
-                XToastUtils.error(getString(R.string.peer_resync_failed) + msg)
-            },
-            onSuccess = { list ->
-                binding!!.btnPeerResync.isEnabled = true
-                var ingested = 0
-                var duplicate = 0
-                for (item in list) {
-                    try {
-                        val result = PeerSyncUtils.ingest(item)
-                        if (result.ingested) ingested++ else if (result.duplicate) duplicate++
-                    } catch (e: Exception) {
-                        Log.e("ServerFragment", "ingest error: ${e.message}")
-                    }
-                }
-                if (list.isNotEmpty()) {
-                    val last = list.last()
-                    HttpServerUtils.peerSyncSinceTime = last.time
-                    HttpServerUtils.peerSyncSinceMsgId = last.msgId
-                }
-                if (list.isEmpty()) {
+        currentBinding.btnPeerResync.isEnabled = false
+        Thread {
+            val summary = PeerSyncUtils.syncAllFromPeer(address, port, secret)
+            handler.post {
+                if (!isAdded || binding == null) return@post
+                binding?.btnPeerResync?.isEnabled = true
+                if (!summary.ok) {
+                    XToastUtils.error(getString(R.string.peer_resync_failed) + (summary.error ?: ""))
+                } else if (summary.fetched == 0) {
                     XToastUtils.success(getString(R.string.peer_resync_empty))
                 } else {
-                    XToastUtils.success(getString(R.string.peer_resync_done, ingested, duplicate, list.size))
+                    XToastUtils.success(
+                        getString(R.string.peer_resync_done, summary.ingested, summary.duplicate, summary.fetched)
+                    )
                 }
             }
-        )
+        }.start()
     }
 
     //刷新按钮
@@ -579,6 +563,7 @@ class ServerFragment : BaseFragment<FragmentServerBinding?>(), View.OnClickListe
     }
 
     private fun toggleTsnet() {
+        val currentBinding = binding ?: return
         if (TsnetEngine.isRunning()) {
             TsnetEngine.stop()
             refreshTsnetStatus()
@@ -586,15 +571,22 @@ class ServerFragment : BaseFragment<FragmentServerBinding?>(), View.OnClickListe
         }
         if (!HttpServerUtils.enableTsnet) {
             HttpServerUtils.enableTsnet = true
-            binding!!.sbTsnet.isChecked = true
+            currentBinding.sbTsnet.isChecked = true
         }
-        HttpServerUtils.tsnetAuthKey = binding!!.etTsnetAuthKey.text.toString().trim()
-        HttpServerUtils.tsnetHostname = binding!!.etTsnetHostname.text.toString().trim()
-        binding!!.tvTsnetStatus.text = getString(R.string.tsnet_starting)
-        binding!!.btnTsnetToggle.isEnabled = false
+        if (!ServiceUtils.isServiceRunning("cn.kosync.app.service.HttpServerService")) {
+            Intent(appContext, HttpServerService::class.java).also {
+                appContext?.startService(it)
+            }
+            refreshButtonText()
+        }
+        HttpServerUtils.tsnetAuthKey = currentBinding.etTsnetAuthKey.text.toString().trim()
+        HttpServerUtils.tsnetHostname = currentBinding.etTsnetHostname.text.toString().trim()
+        currentBinding.tvTsnetStatus.text = getString(R.string.tsnet_starting)
+        currentBinding.btnTsnetToggle.isEnabled = false
         TsnetEngine.startAsync(requireContext()) { ok, msg ->
             handler.post {
-                binding!!.btnTsnetToggle.isEnabled = true
+                if (!isAdded || binding == null) return@post
+                binding?.btnTsnetToggle?.isEnabled = true
                 if (!ok) {
                     XToastUtils.error(msg)
                 }
