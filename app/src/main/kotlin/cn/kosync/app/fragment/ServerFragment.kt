@@ -489,15 +489,23 @@ class ServerFragment : BaseFragment<FragmentServerBinding?>(), View.OnClickListe
     private fun requestPeerResync() {
         val currentBinding = binding ?: return
         val address = currentBinding.etPeerSyncAddress.text.toString().trim()
-        if (!PeerSyncLogic.isValidHost(address)) {
+        val rawPort = currentBinding.etPeerSyncPort.text.toString().trim().toIntOrNull() ?: 0
+        if (!PeerSyncLogic.hasScheme(address)) {
+            if (!PeerSyncLogic.isValidHost(address)) {
+                XToastUtils.error(getString(R.string.invalid_ip))
+                return
+            }
+            if (!PeerSyncLogic.isValidPort(rawPort)) {
+                XToastUtils.error(getString(R.string.invalid_port))
+                return
+            }
+        }
+        val endpoint = PeerSyncLogic.parseEndpoint(address, rawPort)
+        if (endpoint == null) {
             XToastUtils.error(getString(R.string.invalid_ip))
             return
         }
-        val port = currentBinding.etPeerSyncPort.text.toString().trim().toIntOrNull() ?: 0
-        if (!PeerSyncLogic.isValidPort(port)) {
-            XToastUtils.error(getString(R.string.invalid_port))
-            return
-        }
+        val port = endpoint.port
         val secret = currentBinding.etPeerSyncSecret.text.toString().trim()
         HttpServerUtils.peerSyncAddress = address
         HttpServerUtils.peerSyncPort = port

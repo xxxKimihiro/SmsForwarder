@@ -115,7 +115,7 @@ class HttpServerUtils private constructor() {
         var peerSyncEndpoint: String by SharedPreference(SP_PEER_SYNC_ENDPOINT, "")
 
         fun resetPeerCursorIfEndpointChanged(address: String, port: Int) {
-            val endpoint = "${address.trim()}:$port"
+            val endpoint = PeerSyncLogic.buildBaseUrl(address, port)
             if (peerSyncEndpoint.isEmpty()) {
                 peerSyncEndpoint = endpoint
             } else if (peerSyncEndpoint != endpoint) {

@@ -188,16 +188,20 @@ class PeerFragment : BaseFragment<FragmentSendersPeerBinding?>(), View.OnClickLi
 
     private fun checkSetting(): PeerSetting {
         val address = binding!!.etAddress.text.toString().trim()
-        if (!PeerSyncLogic.isValidHost(address)) {
-            throw Exception(getString(R.string.invalid_ip))
-        }
         val portText = binding!!.etPort.text.toString().trim()
-        val port = portText.toIntOrNull() ?: 0
-        if (!PeerSyncLogic.isValidPort(port)) {
-            throw Exception(getString(R.string.invalid_port))
+        val rawPort = portText.toIntOrNull() ?: 0
+        if (!PeerSyncLogic.hasScheme(address)) {
+            if (!PeerSyncLogic.isValidHost(address)) {
+                throw Exception(getString(R.string.invalid_ip))
+            }
+            if (!PeerSyncLogic.isValidPort(rawPort)) {
+                throw Exception(getString(R.string.invalid_port))
+            }
         }
+        val endpoint = PeerSyncLogic.parseEndpoint(address, rawPort)
+            ?: throw Exception(getString(R.string.invalid_ip))
         val secret = binding!!.etSecret.text.toString().trim()
-        return PeerSetting(address, port, secret)
+        return PeerSetting(address, endpoint.port, secret)
     }
 
     override fun onDestroyView() {
